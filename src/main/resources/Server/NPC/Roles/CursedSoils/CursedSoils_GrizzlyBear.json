@@ -1,0 +1,12 @@
+{
+  "Type": "Variant",
+  "Reference": "Template_Beasts_Passive_Critter",
+  "Modify": {
+    "Appearance": "Bear_Grizzly",
+    "DropList": "Drop_Bear_Grizzly",
+    "MaxHealth": 124,
+    "MaxSpeed": 6,
+    "DefaultPlayerAttitude": "Neutral",
+    "NameTranslationKey": "server.npcRoles.Bear_Grizzly.name"
+  }
+}

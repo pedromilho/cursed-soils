@@ -1,0 +1,12 @@
+{
+  "Type": "Variant",
+  "Reference": "Template_Beasts_Passive_Critter",
+  "Modify": {
+    "Appearance": "Wolf_Black",
+    "DropList": "Drop_Wolf_Black",
+    "MaxHealth": 103,
+    "MaxSpeed": 10,
+    "DefaultPlayerAttitude": "Neutral",
+    "NameTranslationKey": "server.npcRoles.Wolf_Black.name"
+  }
+}

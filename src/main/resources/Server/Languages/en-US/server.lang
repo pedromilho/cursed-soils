@@ -1,0 +1,4 @@
+items.CursedSoils_Cursed.name = Cursed Soil
+items.CursedSoils_Cursed.description = Spawns monsters when the space above the soil is clear.
+items.CursedSoils_Holy.name = Holy Soil
+items.CursedSoils_Holy.description = Spawns peaceful animals when the space above the soil is clear.
