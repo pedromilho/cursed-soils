@@ -29,7 +29,7 @@ Each crafted contaminator comes with one charge and starts when there is grass o
 - **Cursed Soil** spawns Zombies, Skeleton Fighters, Skeleton Archers, Skeleton Mages, Ghouls, Wraiths, Bleached Hounds, Shadow Knights, Cave Spiders, Scorpions, Cobras, and Void Crawlers.
 - **Holy Soil** spawns Chickens, Pigs, Sheep, Rabbits, Turkeys, Does, Armadillos, Grizzly Bears, Stags, and Black Wolves. Its bears, stags, and wolves are peaceful variants with the corresponding Hytale loot.
 
-With NPC spawning enabled, each soil in an active chunk tries to spawn a creature every 900 ticks if the space above it is clear and dry. Spawning pauses when 12 creatures from that soil's roster are within 16 blocks. Species limits in the same radius are one Shadow Knight, two Grizzly Bears, and five Black Wolves. Cursed Soil spawns its three skeleton types during daylight, when they carry no torches.
+Each soil in an active chunk tries to spawn a creature every 900 ticks if the space above it is clear and dry. Spawning pauses when 12 creatures from that soil's roster are within 16 blocks. Species limits in the same radius are one Shadow Knight, two Grizzly Bears, and five Black Wolves. Cursed Soil spawns its three skeleton types during daylight, when they carry no torches.
 
 ## World generation
 
