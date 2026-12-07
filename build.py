@@ -14,6 +14,7 @@ from PIL import Image, ImageColor, ImageDraw, ImageEnhance
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "src" / "main"
 OUTPUT = ROOT / "build" / "CursedSoils.jar"
+CONTAMINATOR_CATEGORY_ICON = "Icons/CraftingCategories/CursedSoils/Contaminators.png"
 
 SOILS = {
     "Cursed": {
@@ -196,7 +197,7 @@ def build_contaminator_model(assets, jar):
         grip = hand_pivot["children"][0]
         grip["id"] = str(len(pedestal) + len(shapes) + 1)
         # Local +Y extends away from the palm in the single-handed Item pose.
-        grip["position"]["y"] = 17
+        grip["position"]["y"] = 11
         grip["children"] = pedestal + shapes
         jar.writestr(f"Common/Items/CursedSoils/Contaminator_Held{state}.blockymodel",
                      json.dumps({"nodes": [hand_pivot], "lod": essence_model["lod"]}))
@@ -247,7 +248,10 @@ def build_contaminator_model(assets, jar):
         icon.alpha_composite(essence_icon, ((64 - essence_icon.width) // 2, 6))
         data = BytesIO()
         icon.save(data, format="PNG")
-        jar.writestr(f"Common/Icons/ItemsGenerated/CursedSoils/Contaminator_{name}.png", data.getvalue())
+        thumbnail = data.getvalue()
+        jar.writestr(f"Common/Icons/ItemsGenerated/CursedSoils/Contaminator_{name}.png", thumbnail)
+        if name == "Cursed":
+            jar.writestr("Common/" + CONTAMINATOR_CATEGORY_ICON, thumbnail)
 
 
 def write_edge_texture(jar, path, color):
@@ -327,6 +331,17 @@ def write_soil_item(file, jar, resource_path, name):
     jar.writestr(resource_path, json.dumps(item, ensure_ascii=False, indent=2))
 
 
+def write_farming_bench(assets, jar):
+    path = "Server/Item/Items/Bench/Bench_Farming.json"
+    item = json.loads(assets.read(path))
+    item["BlockType"]["Bench"]["Categories"].append({
+        "Id": "CursedSoils_Contaminators",
+        "Icon": CONTAMINATOR_CATEGORY_ICON,
+        "Name": "server.cursedsoils.bench.contaminators",
+    })
+    jar.writestr(path, json.dumps(item, indent=2))
+
+
 def write_contaminator_items(file, jar, resource_path):
     empty = json.loads(file.read_text(encoding="utf-8"))
     recipe = empty.pop("Recipe")
@@ -387,6 +402,7 @@ def main():
                             jar.write(file, resource_path)
             build_textures(assets, jar)
             write_edge_models(jar)
+            write_farming_bench(assets, jar)
         jar_path.replace(OUTPUT)
     print(OUTPUT)
 

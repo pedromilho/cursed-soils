@@ -12,4 +12,4 @@ items.CursedSoils_Contaminator_Holy.name = Contaminador Sagrado
 items.CursedSoils_Contaminator_Holy.description = Carregue com uma Essência da Vida para espalhar Solo Sagrado numa camada em um raio de três blocos.
 items.CursedSoils_Contaminator_Holy_Charged.name = Contaminador Sagrado (Carregado)
 items.CursedSoils_Contaminator_Holy_Charged.description = Tem uma carga. Coloque o bloco para espalhar Solo Sagrado numa camada em um raio de três blocos.
-cursedsoils.contaminator.use = Abrir contaminador
+cursedsoils.bench.contaminators = Contaminadores

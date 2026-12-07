@@ -7,7 +7,7 @@
   "Icon": "Icons/ItemsGenerated/CursedSoils/Contaminator_Holy.png",
   "Model": "Items/CursedSoils/Contaminator_Held.blockymodel",
   "Texture": "Items/CursedSoils/Contaminator_Holy_Held.png",
-  "Scale": 0.45,
+  "Scale": 0.72,
   "PlayerAnimationsId": "Item",
   "ItemSoundSetId": "ISS_Blocks_Stone",
   "Interactions": {
@@ -23,7 +23,7 @@
       { "ItemId": "Ingredient_Life_Essence_Concentrated", "Quantity": 1 }
     ],
     "BenchRequirement": [
-      { "Type": "Crafting", "Id": "Farmingbench", "Categories": ["Decorative"] }
+      { "Type": "Crafting", "Id": "Farmingbench", "Categories": ["CursedSoils_Contaminators"], "RequiredTierLevel": 2 }
     ],
     "OutputQuantity": 1
   },
@@ -43,7 +43,7 @@
     "CustomModelTexture": [
       { "Texture": "Blocks/CursedSoils/Contaminator_Holy_Model.png", "Weight": 1 }
     ],
-    "InteractionHint": "server.cursedsoils.contaminator.use",
+    "InteractionHint": "server.interactionHints.openDoor",
     "Interactions": {
       "Use": { "Interactions": [{ "Type": "OpenSoilContaminator" }] }
     },

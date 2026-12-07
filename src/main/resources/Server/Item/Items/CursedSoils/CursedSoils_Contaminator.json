@@ -28,7 +28,7 @@
         "Weight": 1
       }
     ],
-    "InteractionHint": "server.cursedsoils.contaminator.use",
+    "InteractionHint": "server.interactionHints.openDoor",
     "Interactions": {
       "Use": { "Interactions": [{ "Type": "OpenSoilContaminator" }] }
     },

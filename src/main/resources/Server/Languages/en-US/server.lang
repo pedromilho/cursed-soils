@@ -12,4 +12,4 @@ items.CursedSoils_Contaminator_Holy.name = Holy Contaminator
 items.CursedSoils_Contaminator_Holy.description = Charge with an Essence of Life to spread Holy Soil in one layer within three blocks.
 items.CursedSoils_Contaminator_Holy_Charged.name = Holy Contaminator (Charged)
 items.CursedSoils_Contaminator_Holy_Charged.description = Has one charge. Place it to spread Holy Soil in one layer within three blocks.
-cursedsoils.contaminator.use = Open Contaminator
+cursedsoils.bench.contaminators = Contaminators
