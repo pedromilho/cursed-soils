@@ -1,0 +1,66 @@
+{
+  "Quality": "Template",
+  "TranslationProperties": {
+    "Name": "server.items.CursedSoils_Contaminator.name",
+    "Description": "server.items.CursedSoils_Contaminator.description"
+  },
+  "Icon": "Icons/ItemsGenerated/CursedSoils/Contaminator.png",
+  "PlayerAnimationsId": "Block",
+  "ItemSoundSetId": "ISS_Blocks_Stone",
+  "Interactions": {
+    "Primary": "Block_Primary",
+    "Secondary": "Block_Secondary"
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Cube",
+    "Group": "Stone",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "PhysicalMaterialId": "Stone",
+    "BlockEntity": { "Components": { "ItemContainerBlock": { "Capacity": 1 } } },
+    "Gathering": { "Breaking": { "GatherType": "Rocks", "ItemId": "CursedSoils_Contaminator" } },
+    "Textures": [
+      {
+        "Up": "BlockTextures/CursedSoils/Contaminator_Top.png",
+        "Sides": "BlockTextures/CursedSoils/Contaminator_Side.png",
+        "Down": "BlockTextures/CursedSoils/Contaminator_Side.png",
+        "Weight": 1
+      }
+    ],
+    "InteractionHint": "server.cursedsoils.contaminator.use",
+    "Interactions": {
+      "Use": { "Interactions": [{ "Type": "OpenSoilContaminator" }] }
+    },
+    "State": {
+      "Definitions": {
+        "Cursed": {
+          "Gathering": { "Breaking": { "GatherType": "Rocks", "ItemId": "CursedSoils_Contaminator_Cursed" } },
+          "Textures": [
+            {
+              "Up": "BlockTextures/CursedSoils/Contaminator_Cursed_Top.png",
+              "Sides": "BlockTextures/CursedSoils/Contaminator_Cursed_Side.png",
+              "Down": "BlockTextures/CursedSoils/Contaminator_Side.png",
+              "Weight": 1
+            }
+          ],
+          "Light": { "Color": "#B5E", "Radius": 0 },
+          "TickProcedure": { "Type": "CursedSoilsContaminate", "Soil": "Cursed" }
+        },
+        "Holy": {
+          "Gathering": { "Breaking": { "GatherType": "Rocks", "ItemId": "CursedSoils_Contaminator_Holy" } },
+          "Textures": [
+            {
+              "Up": "BlockTextures/CursedSoils/Contaminator_Holy_Top.png",
+              "Sides": "BlockTextures/CursedSoils/Contaminator_Holy_Side.png",
+              "Down": "BlockTextures/CursedSoils/Contaminator_Side.png",
+              "Weight": 1
+            }
+          ],
+          "Light": { "Color": "#FD9", "Radius": 0 },
+          "TickProcedure": { "Type": "CursedSoilsContaminate", "Soil": "Holy" }
+        }
+      }
+    }
+  }
+}

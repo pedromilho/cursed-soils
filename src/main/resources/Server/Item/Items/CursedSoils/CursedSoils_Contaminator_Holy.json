@@ -1,0 +1,63 @@
+{
+  "Quality": "Common",
+  "TranslationProperties": {
+    "Name": "server.items.CursedSoils_Contaminator_Holy.name",
+    "Description": "server.items.CursedSoils_Contaminator_Holy.description"
+  },
+  "Icon": "Icons/ItemsGenerated/CursedSoils/Contaminator_Holy.png",
+  "Model": "Items/CursedSoils/Contaminator_Held.blockymodel",
+  "Texture": "Items/CursedSoils/Contaminator_Holy_Held.png",
+  "Scale": 0.45,
+  "PlayerAnimationsId": "Item",
+  "ItemSoundSetId": "ISS_Blocks_Stone",
+  "Interactions": {
+    "Primary": "Block_Primary",
+    "Secondary": "Block_Secondary"
+  },
+  "Categories": ["Blocks.Deco"],
+  "Recipe": {
+    "TimeSeconds": 0,
+    "Input": [
+      { "ItemId": "Rock_Stone_Cobble", "Quantity": 8 },
+      { "ItemId": "Ingredient_Bar_Copper", "Quantity": 1 },
+      { "ItemId": "Ingredient_Life_Essence_Concentrated", "Quantity": 1 }
+    ],
+    "BenchRequirement": [
+      { "Type": "Crafting", "Id": "Farmingbench", "Categories": ["Decorative"] }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "HitboxType": "CursedSoils_Contaminator_Pedestal",
+    "InteractionHitboxType": "CursedSoils_Contaminator_Pedestal",
+    "Group": "Stone",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "PhysicalMaterialId": "Stone",
+    "BlockEntity": { "Components": { "ItemContainerBlock": { "Capacity": 1 } } },
+    "Gathering": { "Breaking": { "GatherType": "Rocks", "ItemId": "CursedSoils_Contaminator_Holy" } },
+    "CustomModel": "Blocks/CursedSoils/Contaminator_Model.blockymodel",
+    "CustomModelTexture": [
+      { "Texture": "Blocks/CursedSoils/Contaminator_Holy_Model.png", "Weight": 1 }
+    ],
+    "InteractionHint": "server.cursedsoils.contaminator.use",
+    "Interactions": {
+      "Use": { "Interactions": [{ "Type": "OpenSoilContaminator" }] }
+    },
+    "State": {
+      "Definitions": {
+        "Active": {
+          "CustomModel": "Blocks/CursedSoils/Contaminator_Model_Active.blockymodel",
+          "CustomModelTexture": [
+            { "Texture": "Blocks/CursedSoils/Contaminator_Holy_Model_Active.png", "Weight": 1 }
+          ],
+          "Light": { "Color": "#FD9", "Radius": 0 },
+          "TickProcedure": { "Type": "CursedSoilsContaminate", "Soil": "Holy" }
+        }
+      }
+    }
+  }
+}

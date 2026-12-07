@@ -17,9 +17,7 @@ final class ZoneOneSites implements Resource<ChunkStore> {
 
     boolean reserve(Path worldDirectory, String soil, long chunkIndex) throws IOException {
         Path file = worldDirectory.resolve(FILE_NAME);
-        if (sites == null) {
-            sites = Files.notExists(file) ? Set.of() : Set.copyOf(Files.readAllLines(file));
-        }
+        load(file);
         String prefix = soil + ":";
         String site = prefix + chunkIndex;
         if (sites.contains(site)) {
@@ -41,6 +39,18 @@ final class ZoneOneSites implements Resource<ChunkStore> {
             Files.deleteIfExists(staged);
         }
         return true;
+    }
+
+    boolean recorded(Path worldDirectory, long chunkIndex) throws IOException {
+        load(worldDirectory.resolve(FILE_NAME));
+        String suffix = ":" + chunkIndex;
+        return sites.stream().anyMatch(site -> site.endsWith(suffix));
+    }
+
+    private void load(Path file) throws IOException {
+        if (sites == null) {
+            sites = Files.notExists(file) ? Set.of() : Set.copyOf(Files.readAllLines(file));
+        }
     }
 
     @Override

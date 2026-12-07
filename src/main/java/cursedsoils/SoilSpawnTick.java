@@ -114,6 +114,20 @@ final class SoilSpawnTick extends TickProcedure {
         return soil.blockTypeId;
     }
 
+    List<String> mobNames() {
+        return soil.roles.stream().map(role -> switch (role) {
+            case "Hound_Bleached" -> "Bleached Hound";
+            case "Spider_Cave" -> "Cave Spider";
+            case "Snake_Cobra" -> "Cobra";
+            case "Crawler_Void" -> "Void Crawler";
+            case "Deer_Doe" -> "Doe";
+            case GRIZZLY_BEAR -> "Grizzly Bear";
+            case "CursedSoils_Stag" -> "Stag";
+            case BLACK_WOLF -> "Black Wolf";
+            default -> role.replace('_', ' ');
+        }).toList();
+    }
+
     private void trySpawn(Store<ChunkStore> chunks, int x, int y, int z) {
         World world = chunks.getExternalData().getWorld();
         Vector3d position = new Vector3d(x + 0.5, y + 1, z + 0.5);

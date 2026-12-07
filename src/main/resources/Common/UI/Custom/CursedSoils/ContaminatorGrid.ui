@@ -1,0 +1,15 @@
+$C = "../Common.ui";
+
+ItemGrid #Items {
+  FlexWeight: 1;
+  SlotsPerRow: 9;
+  AreItemsDraggable: true;
+  InfoDisplay: None;
+  ScrollbarStyle: $C.@DefaultScrollbarStyle;
+  Style: (
+    SlotSize: 54,
+    SlotIconSize: 50,
+    SlotSpacing: 4,
+    SlotBackground: "../Common/BlockSelectorSlotBackground.png"
+  );
+}

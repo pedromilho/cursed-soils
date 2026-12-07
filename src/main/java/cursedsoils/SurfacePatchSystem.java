@@ -1,9 +1,13 @@
 package cursedsoils;
 
+import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Resource;
 import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
@@ -24,7 +28,10 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.EnvironmentSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.worldgen.IWorldGen;
+import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -62,11 +69,40 @@ final class SurfacePatchSystem extends RefSystem<ChunkStore> {
 
     private record Surface(int x, int y, int z, int zone, int blockId, int rotation, Ref<ChunkStore> section) {}
 
+    private record Patch(Soil soil, List<Surface> blocks) {}
+
+    private record RetrofitRequest(Ref<ChunkStore> column, Candidate candidate) {}
+
+    static final class CheckedChunk implements Component<ChunkStore> {
+        static final BuilderCodec<CheckedChunk> CODEC = BuilderCodec.builder(CheckedChunk.class, CheckedChunk::new).build();
+
+        @Override
+        public CheckedChunk clone() {
+            return new CheckedChunk();
+        }
+    }
+
+    static final class RetrofitQueue implements Resource<ChunkStore> {
+        private final ArrayDeque<RetrofitRequest> waiting = new ArrayDeque<>();
+        private boolean comparing;
+
+        @Override
+        public RetrofitQueue clone() {
+            return new RetrofitQueue();
+        }
+    }
+
     private final ResourceType<ChunkStore, ZoneOneSites> zoneOneSites;
+    private final ComponentType<ChunkStore, CheckedChunk> checkedChunks;
+    private final ResourceType<ChunkStore, RetrofitQueue> retrofits;
     private final HytaleLogger logger;
 
-    SurfacePatchSystem(ResourceType<ChunkStore, ZoneOneSites> zoneOneSites, HytaleLogger logger) {
+    SurfacePatchSystem(ResourceType<ChunkStore, ZoneOneSites> zoneOneSites,
+                       ComponentType<ChunkStore, CheckedChunk> checkedChunks,
+                       ResourceType<ChunkStore, RetrofitQueue> retrofits, HytaleLogger logger) {
         this.zoneOneSites = zoneOneSites;
+        this.checkedChunks = checkedChunks;
+        this.retrofits = retrofits;
         this.logger = logger;
     }
 
@@ -79,14 +115,12 @@ final class SurfacePatchSystem extends RefSystem<ChunkStore> {
     public void onEntityAdded(Ref<ChunkStore> ref, AddReason reason, Store<ChunkStore> store,
                               CommandBuffer<ChunkStore> commands) {
         WorldChunk chunk = store.getComponent(ref, WorldChunk.getComponentType());
-        if (!chunk.is(ChunkFlag.NEWLY_GENERATED)) {
-            return;
-        }
         World world = store.getExternalData().getWorld();
         Candidate candidate = candidateFor(world.getWorldConfig().getSeed(), chunk.getX(), chunk.getZ());
-        if (candidate != null) {
+        if (candidate != null && store.getComponent(ref, checkedChunks) == null) {
+            boolean fresh = chunk.is(ChunkFlag.NEWLY_GENERATED);
             // The column is added before its sections. Wait for the load task to finish.
-            world.execute(() -> generate(world, ref, chunk, candidate));
+            world.execute(() -> onChunkReady(world, ref, candidate, fresh));
         }
     }
 
@@ -109,15 +143,87 @@ final class SurfacePatchSystem extends RefSystem<ChunkStore> {
         return new Candidate(soil, random.nextBoolean(), random.nextLong());
     }
 
-    private void generate(World world, Ref<ChunkStore> ref, WorldChunk chunk, Candidate candidate) {
+    private void onChunkReady(World world, Ref<ChunkStore> ref, Candidate candidate, boolean fresh) {
         if (!ref.isValid()) {
             return;
         }
         Store<ChunkStore> store = ref.getStore();
-        HeightmapColumn heights = store.getComponent(ref, HeightmapColumn.getComponentType());
-        if (heights == null) {
+        if (store.getComponent(ref, checkedChunks) != null) {
             return;
         }
+        if (fresh) {
+            WorldChunk chunk = store.getComponent(ref, WorldChunk.getComponentType());
+            HeightmapColumn heights = store.getComponent(ref, HeightmapColumn.getComponentType());
+            if (heights != null) {
+                apply(world, ref, chunk, findPatch(store, chunk, heights, candidate));
+            }
+        } else {
+            RetrofitQueue queue = store.getResource(retrofits);
+            queue.waiting.addLast(new RetrofitRequest(ref, candidate));
+            compareNext(world, queue);
+        }
+    }
+
+    private void compareNext(World world, RetrofitQueue queue) {
+        // Keep just one detached generation request in flight per world.
+        while (!queue.comparing && !queue.waiting.isEmpty()) {
+            RetrofitRequest request = queue.waiting.removeFirst();
+            Ref<ChunkStore> ref = request.column();
+            if (!ref.isValid()) {
+                continue;
+            }
+            var store = ref.getStore();
+            var chunk = store.getComponent(ref, WorldChunk.getComponentType());
+            var heights = store.getComponent(ref, HeightmapColumn.getComponentType());
+            IWorldGen generator = store.getExternalData().getGenerator();
+            if (heights == null || generator == null || store.getComponent(ref, checkedChunks) != null) {
+                continue;
+            }
+
+            try {
+                if (store.getResource(zoneOneSites).recorded(world.getSavePath(), chunk.getIndex())) {
+                    markChecked(ref, chunk);
+                    continue;
+                }
+                Patch patch = findPatch(store, chunk, heights, request.candidate());
+                if (patch == null) {
+                    markChecked(ref, chunk);
+                    continue;
+                }
+                OriginalTerrain.Area area = comparisonArea(patch.blocks(), generator instanceof IWorldGen.Cubic);
+                var original = OriginalTerrain.generate(generator, (int) world.getWorldConfig().getSeed(), chunk, area);
+                queue.comparing = true;
+                original.whenComplete((sections, failure) -> {
+                    if (world.isAlive()) {
+                        world.execute(() -> {
+                            try {
+                                if (ref.isValid()) {
+                                    if (failure != null) {
+                                        logger.at(Level.FINE).withCause(failure)
+                                                .log("Original terrain unavailable for chunk %d, %d", chunk.getX(), chunk.getZ());
+                                        markChecked(ref, chunk);
+                                    } else if (OriginalTerrain.matches(store.getExternalData(), area, sections)
+                                            && patch.blocks().stream().allMatch(block -> block.section().isValid())) {
+                                        apply(world, ref, chunk, patch);
+                                    } else {
+                                        markChecked(ref, chunk);
+                                    }
+                                }
+                            } finally {
+                                queue.comparing = false;
+                                compareNext(world, queue);
+                            }
+                        });
+                    }
+                });
+            } catch (IOException | RuntimeException error) {
+                logger.at(Level.WARNING).withCause(error)
+                        .log("Could not check saved surface in chunk %d, %d", chunk.getX(), chunk.getZ());
+            }
+        }
+    }
+
+    private static Patch findPatch(Store<ChunkStore> store, WorldChunk chunk, HeightmapColumn heights, Candidate candidate) {
         var random = new SplittableRandom(candidate.seed());
         int baseX = ChunkUtil.minBlock(chunk.getX());
         int baseZ = ChunkUtil.minBlock(chunk.getZ());
@@ -132,20 +238,51 @@ final class SurfacePatchSystem extends RefSystem<ChunkStore> {
             Soil preferred = candidate.soil();
             int targetSize = random.nextInt(MIN_BLOCKS, preferred.maximumSize + 1);
             List<Surface> patch = growPatch(store, heights, center, targetSize, random);
-            if (patch.size() < MIN_BLOCKS) {
-                continue;
+            if (patch.size() >= MIN_BLOCKS) {
+                return new Patch(preferred, patch);
             }
-            try {
-                Soil chosen = center.zone() == 1 ? reserveZoneOne(world, store, chunk, preferred) : preferred;
-                if (chosen != null) {
-                    placePatch(store.getExternalData(), patch.subList(0, Math.min(patch.size(), chosen.maximumSize)), chosen);
-                }
-            } catch (IOException | RuntimeException error) {
-                logger.at(Level.WARNING).withCause(error).log("Could not generate a soil patch in chunk %d, %d",
-                        chunk.getX(), chunk.getZ());
-            }
-            return;
         }
+        return null;
+    }
+
+    private void apply(World world, Ref<ChunkStore> ref, WorldChunk chunk, Patch patch) {
+        try {
+            if (patch != null) {
+                var store = ref.getStore();
+                Soil preferred = patch.soil();
+                Soil chosen = patch.blocks().getFirst().zone() == 1
+                        ? reserveZoneOne(world, store, chunk, preferred) : preferred;
+                if (chosen != null) {
+                    int count = Math.min(patch.blocks().size(), chosen.maximumSize);
+                    placePatch(store.getExternalData(), patch.blocks().subList(0, count), chosen);
+                }
+            }
+            markChecked(ref, chunk);
+        } catch (IOException | RuntimeException error) {
+            logger.at(Level.WARNING).withCause(error).log("Could not generate a soil patch in chunk %d, %d",
+                    chunk.getX(), chunk.getZ());
+        }
+    }
+
+    private void markChecked(Ref<ChunkStore> ref, WorldChunk chunk) {
+        ref.getStore().putComponent(ref, checkedChunks, new CheckedChunk());
+        chunk.markNeedsSaving();
+    }
+
+    private static OriginalTerrain.Area comparisonArea(List<Surface> blocks, boolean cubic) {
+        Surface first = blocks.getFirst();
+        int minX = first.x(), maxX = first.x(), minY = first.y(), maxY = first.y(), minZ = first.z(), maxZ = first.z();
+        for (Surface block : blocks) {
+            minX = Math.min(minX, block.x());
+            maxX = Math.max(maxX, block.x());
+            minY = Math.min(minY, block.y());
+            maxY = Math.max(maxY, block.y());
+            minZ = Math.min(minZ, block.z());
+            maxZ = Math.max(maxZ, block.z());
+        }
+        int bottom = cubic ? minY - 2 : Math.max(0, minY - 2);
+        int top = cubic ? maxY + 3 : Math.min(ChunkUtil.HEIGHT_MINUS_1, maxY + 3);
+        return new OriginalTerrain.Area(minX - 1, bottom, minZ - 1, maxX + 1, top, maxZ + 1);
     }
 
     private Soil reserveZoneOne(World world, Store<ChunkStore> store, WorldChunk chunk, Soil preferred) throws IOException {
@@ -213,18 +350,42 @@ final class SurfacePatchSystem extends RefSystem<ChunkStore> {
         }
         ChunkStore chunks = store.getExternalData();
         Ref<ChunkStore> ground = chunks.getChunkSectionReferenceAtBlock(x, y, z);
-        Ref<ChunkStore> above = chunks.getChunkSectionReferenceAtBlock(x, y + 1, z);
-        if (ground == null || !ground.isValid() || above == null || !above.isValid()) {
+        if (ground == null || !ground.isValid()) {
             return null;
         }
         BlockSection groundBlocks = store.getComponent(ground, BlockSection.getComponentType());
+        if (groundBlocks == null) {
+            return null;
+        }
+        var types = BlockType.getAssetMap();
+        if (SoilVegetation.isGroundCover(types.getAsset(groundBlocks.get(x, y, z)))) {
+            // Some shrubs count toward the collision height. Step below the root, including tall fillers.
+            int filler = groundBlocks.getFiller(x, y, z);
+            if (FillerBlockUtil.unpackX(filler) != 0 || FillerBlockUtil.unpackZ(filler) != 0) {
+                return null;
+            }
+            y -= FillerBlockUtil.unpackY(filler) + 1;
+            ground = chunks.getChunkSectionReferenceAtBlock(x, y, z);
+            if (ground == null || !ground.isValid()) {
+                return null;
+            }
+            groundBlocks = store.getComponent(ground, BlockSection.getComponentType());
+        }
+        Ref<ChunkStore> above = chunks.getChunkSectionReferenceAtBlock(x, y + 1, z);
+        if (above == null || !above.isValid()) {
+            return null;
+        }
         BlockSection aboveBlocks = store.getComponent(above, BlockSection.getComponentType());
-        if (groundBlocks == null || aboveBlocks == null || aboveBlocks.get(x, y + 1, z) != 0
+        if (groundBlocks == null || aboveBlocks == null
                 || containsFluid(store, ground, x, y, z) || containsFluid(store, above, x, y + 1, z)) {
             return null;
         }
+        if (aboveBlocks.get(x, y + 1, z) != BlockType.EMPTY_ID
+                && SoilVegetation.rootedCover(aboveBlocks, x, y + 1, z) == null) {
+            return null;
+        }
         int blockId = groundBlocks.get(x, y, z);
-        BlockType type = BlockType.getAssetMap().getAsset(blockId);
+        BlockType type = types.getAsset(blockId);
         if (!isNaturalSoil(type)) {
             return null;
         }
@@ -285,6 +446,9 @@ final class SurfacePatchSystem extends RefSystem<ChunkStore> {
                         block.blockId(), types.getAsset(block.blockId()), block.rotation(), 0, UPDATE_FLAGS);
             }
             throw error;
+        }
+        for (Surface block : patch) {
+            SoilVegetation.clearAbove(chunks, block.x(), block.y(), block.z(), false);
         }
         for (Surface block : patch) {
             SoilVisuals.refresh(chunks, block.x(), block.y(), block.z());

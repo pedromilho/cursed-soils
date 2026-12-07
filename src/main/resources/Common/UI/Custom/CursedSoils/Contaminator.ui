@@ -1,0 +1,129 @@
+$C = "../Common.ui";
+@CenterLabel = LabelStyle(FontSize: 17, TextColor: #c7d4e2, HorizontalAlignment: Center, VerticalAlignment: Center);
+@MobLabel = LabelStyle(FontSize: 17, TextColor: #d8e1ea, HorizontalAlignment: Center, Wrap: true);
+@InventoryHeading = LabelStyle(FontSize: 15, RenderBold: true, TextColor: #b4c8c9);
+@InventoryInset = 55;
+
+Group {
+  $C.@PageOverlay {}
+
+  $C.@Container #ContaminatorPanel {
+    Anchor: (Width: 680, Height: 784);
+    #CloseButton {
+      Visible: true;
+    }
+
+    #Title {
+      $C.@Title #TitleLabel { @Text = "Soil Contaminator"; }
+    }
+
+    #Content {
+      LayoutMode: Top;
+      Padding: (Full: 24);
+
+      Group {
+        Anchor: (Height: 188);
+        Padding: (Horizontal: @InventoryInset);
+        Group {
+          LayoutMode: Top;
+          Background: #0e1924;
+          Padding: (Full: 14);
+          Label {
+            Anchor: (Height: 27);
+            Text: "Will spawn";
+            Style: (...@InventoryHeading, HorizontalAlignment: Center);
+          }
+          Group {
+            FlexWeight: 1;
+            LayoutMode: Center;
+            Group {
+              Anchor: (Width: 310);
+              LayoutMode: Left;
+              Label #MobsLeft {
+                FlexWeight: 1;
+                Style: @MobLabel;
+              }
+              Label #MobsRight {
+                FlexWeight: 1;
+                Style: @MobLabel;
+              }
+            }
+          }
+        }
+      }
+      Group {
+        Anchor: (Height: 12);
+      }
+
+      Group {
+        Anchor: (Height: 68);
+        ItemIcon #EssenceGuide {
+          Anchor: (Width: 52, Height: 52, Left: 192);
+          ShowItemTooltip: true;
+        }
+        Group #TransferArrow {
+          Anchor: (Width: 28, Height: 28, Left: 252);
+          Background: (TexturePath: "../Common/RunicArrow.png");
+          HitTestVisible: false;
+        }
+        Group #FuelHost {
+          Anchor: (Width: 58, Height: 58);
+          LayoutMode: Top;
+        }
+        $C.@TextButton #TurnOn {
+          @Anchor = (Width: 152, Left: 362);
+          @Text = "Turn ON";
+          Disabled: true;
+        }
+      }
+      Label #ChargeHint {
+        Anchor: (Height: 28);
+        Style: @CenterLabel;
+      }
+      Label #Range {
+        Anchor: (Height: 26);
+        Style: (...@CenterLabel, RenderBold: true);
+      }
+      Label #Status {
+        Anchor: (Height: 22);
+        Style: (...@CenterLabel, FontSize: 15, TextColor: #f1c88b);
+      }
+
+      Group {
+        LayoutMode: Top;
+        Padding: (Horizontal: @InventoryInset);
+        Label {
+          Anchor: (Height: 24);
+          Text: "Inventory";
+          Style: @InventoryHeading;
+        }
+        Group #StorageHost {
+          Anchor: (Height: 232);
+          LayoutMode: Top;
+        }
+        Label {
+          Anchor: (Height: 22);
+          Text: "Hotbar";
+          Style: @InventoryHeading;
+        }
+        Group #HotbarHost {
+          Anchor: (Height: 58);
+          LayoutMode: Top;
+        }
+        Group #BackpackGroup {
+          LayoutMode: Top;
+          Visible: false;
+          Label {
+            Anchor: (Height: 22);
+            Text: "Backpack";
+            Style: @InventoryHeading;
+          }
+          Group #BackpackHost {
+            Anchor: (Height: 58);
+            LayoutMode: Top;
+          }
+        }
+      }
+    }
+  }
+}

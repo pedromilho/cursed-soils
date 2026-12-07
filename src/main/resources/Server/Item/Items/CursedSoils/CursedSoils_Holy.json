@@ -6,17 +6,6 @@
     "Description": "server.items.CursedSoils_Holy.description"
   },
   "Icon": "Icons/ItemsGenerated/CursedSoils/Holy.png",
-  "Recipe": {
-    "TimeSeconds": 0,
-    "Input": [
-      { "ItemId": "Soil_Dirt", "Quantity": 4 },
-      { "ItemId": "Ingredient_Life_Essence", "Quantity": 1 }
-    ],
-    "BenchRequirement": [
-      { "Type": "Crafting", "Id": "Farmingbench", "Categories": ["Decorative"] }
-    ],
-    "OutputQuantity": 4
-  },
   "BlockType": {
     "Gathering": { "Breaking": { "GatherType": "Soils", "ItemId": "CursedSoils_Holy" } },
     "Textures": [
@@ -33,10 +22,11 @@
     "ParticleColor": "#E2C47C",
     "TextureComputedColor": "#E2C47C",
     "Opacity": "Transparent",
-    "Light": { "Color": "#A96", "Radius": 0 },
+    "CubeShadingMode": "Fullbright",
+    "Light": { "Color": "#764", "Radius": 0 },
     "State": {
       "Definitions": {
-        "Grouped": { "Light": { "Color": "#FD9", "Radius": 0 } }
+        "Grouped": { "Light": { "Color": "#A96", "Radius": 0 } }
       }
     },
     "TickProcedure": { "Type": "CursedSoilsSpawn", "Soil": "Holy" }
