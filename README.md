@@ -9,7 +9,7 @@ Cursed Soils adds two creature-spawning blocks to Hytale 0.7.7. Cursed Soil is v
 | Cursed Soil | `CursedSoils_Cursed` | 10–25 blocks |
 | Holy Soil | `CursedSoils_Holy` | 10–20 blocks |
 
-Harvest either soil with a shovel to collect the block.
+You can break either soil collect the block.
 
 Natural patches and contaminators clear grass tufts, bushes, flowers, and other low vegetation rooted on the blocks they convert. Contaminators leave the plants' normal drops.
 
