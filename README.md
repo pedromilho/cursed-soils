@@ -17,8 +17,8 @@ Creatures need clear, dry space above the soil. Spawning pauses when 12 creature
 
 ## Spawn list
 
-- **Cursed Soil** — Zombie, Skeleton Fighter, Skeleton Archer, Skeleton Mage, Ghoul, Wraith, Bleached Hound, Shadow Knight, Cave Spider, Scorpion, Cobra, Void Crawler.
-- **Holy Soil** — Chicken, Pig, Sheep, Rabbit, Turkey, Doe, Armadillo, Grizzly Bear, Stag, Black Wolf.
+- **Cursed Soil**: Zombie, Skeleton Fighter, Skeleton Archer, Skeleton Mage, Ghoul, Wraith, Bleached Hound, Shadow Knight, Cave Spider, Scorpion, Cobra, Void Crawler.
+- **Holy Soil**: Chicken, Pig, Sheep, Rabbit, Turkey, Doe, Armadillo, Grizzly Bear, Stag, Black Wolf.
 
 ## Contaminators
 
