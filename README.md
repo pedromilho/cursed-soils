@@ -1,6 +1,6 @@
 # Cursed Soils
 
-Cursed Soils adds two glowing, creature-spawning blocks to **Hytale 0.7.7**.
+Cursed Soil spawns monsters, while Holy Soil spawns animals.
 
 [Latest release](https://github.com/pedromilho/cursed-soils/releases/latest)
 
