@@ -3,6 +3,7 @@ package cursedsoils;
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
@@ -88,11 +89,14 @@ final class SoilVisuals {
                 ? null : section.getStore().getComponent(section, BlockSection.getComponentType());
     }
 
-    private static void refreshAfterEdit(World world, Vector3ic position) {
+    private static void refreshAfterEdit(World world, Vector3ic position, ResourceType<ChunkStore, NaturalSoilSites> sites) {
         int x = position.x(), y = position.y(), z = position.z();
         // Block events fire before the edit is written to the chunk.
         world.execute(() -> {
             ChunkStore chunks = world.getChunkStore();
+            if (sites != null) {
+                chunks.getStore().getResource(sites).removeMissingBlock(chunks, x, y, z);
+            }
             refresh(chunks, x, y, z);
             for (int[] offset : FACE_NEIGHBORS) {
                 refresh(chunks, x + offset[0], y + offset[1], z + offset[2]);
@@ -113,13 +117,16 @@ final class SoilVisuals {
         @Override
         public void handle(int index, ArchetypeChunk<EntityStore> chunk, Store<EntityStore> store,
                            CommandBuffer<EntityStore> commands, PlaceBlockEvent event) {
-            refreshAfterEdit(store.getExternalData().getWorld(), event.getTargetBlock());
+            refreshAfterEdit(store.getExternalData().getWorld(), event.getTargetBlock(), null);
         }
     }
 
     static final class OnBreak extends EntityEventSystem<EntityStore, BreakBlockEvent> {
-        OnBreak() {
+        private final ResourceType<ChunkStore, NaturalSoilSites> sites;
+
+        OnBreak(ResourceType<ChunkStore, NaturalSoilSites> sites) {
             super(BreakBlockEvent.class);
+            this.sites = sites;
         }
 
         @Override
@@ -130,7 +137,7 @@ final class SoilVisuals {
         @Override
         public void handle(int index, ArchetypeChunk<EntityStore> chunk, Store<EntityStore> store,
                            CommandBuffer<EntityStore> commands, BreakBlockEvent event) {
-            refreshAfterEdit(store.getExternalData().getWorld(), event.getTargetBlock());
+            refreshAfterEdit(store.getExternalData().getWorld(), event.getTargetBlock(), sites);
         }
     }
 }

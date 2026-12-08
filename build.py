@@ -6,15 +6,17 @@ from io import BytesIO
 from pathlib import Path
 import subprocess
 import tempfile
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
-from PIL import Image, ImageColor, ImageDraw, ImageEnhance
+from PIL import Image, ImageColor, ImageDraw, ImageEnhance, ImageOps
 
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "src" / "main"
 OUTPUT = ROOT / "build" / "CursedSoils.jar"
-CONTAMINATOR_CATEGORY_ICON = "Icons/CraftingCategories/CursedSoils/Contaminators.png"
+SOIL_CATEGORY_ICON = "Icons/CraftingCategories/CursedSoils/Cursed_Soil.png"
+FINDER_BEARING_STAT = "CursedSoils_FinderBearing"
+FINDER_HEADINGS = 72
 
 SOILS = {
     "Cursed": {
@@ -81,6 +83,8 @@ def build_textures(assets, jar):
             jar.writestr(f"Common/BlockTextures/CursedSoils/{name}_{face}.png", texture)
         icon = recolor(assets, f"Icons/ItemsGenerated/{grass}.png", foliage, earth)
         jar.writestr(f"Common/Icons/ItemsGenerated/CursedSoils/{name}.png", icon)
+        if name == "Cursed":
+            jar.writestr("Common/" + SOIL_CATEGORY_ICON, icon)
 
     build_contaminator_textures(assets, jar)
     build_contaminator_model(assets, jar)
@@ -248,10 +252,191 @@ def build_contaminator_model(assets, jar):
         icon.alpha_composite(essence_icon, ((64 - essence_icon.width) // 2, 6))
         data = BytesIO()
         icon.save(data, format="PNG")
-        thumbnail = data.getvalue()
-        jar.writestr(f"Common/Icons/ItemsGenerated/CursedSoils/Contaminator_{name}.png", thumbnail)
-        if name == "Cursed":
-            jar.writestr("Common/" + CONTAMINATOR_CATEGORY_ICON, thumbnail)
+        jar.writestr(f"Common/Icons/ItemsGenerated/CursedSoils/Contaminator_{name}.png", data.getvalue())
+
+
+def build_compass_assets(assets, jar, items):
+    model_path = "Items/CursedSoils/SoilFinder"
+    held_scale = 0.74
+    preview_scale = 1.04
+    cap_density = 4
+    case_outline = ((-7, -14), (7, -14), (14, -7), (14, 7), (7, 14), (-7, 14), (-14, 7), (-14, -7))
+    needle_outline = ((-3, -4), (3, -4), (0, 10))
+    nodes = []
+
+    def quad(name, position, size, normal, uv, yaw=0, density=1):
+        dimensions = tuple(math.ceil(length * density) for length in size)
+        nodes.append({
+            "id": str(len(nodes) + 2), "name": name,
+            "position": dict(zip("xyz", position)),
+            "orientation": {"x": 0, "y": math.sin(yaw / 2), "z": 0, "w": math.cos(yaw / 2)},
+            "shape": {
+                "type": "quad", "offset": {"x": 0, "y": 0, "z": 0},
+                "stretch": {"x": size[0] / dimensions[0],
+                            "y": size[1] / dimensions[1] if normal == "-Z" else 1,
+                            "z": size[1] / dimensions[1] if normal != "-Z" else 1},
+                "settings": {"isPiece": False, "size": dict(zip("xy", dimensions)), "normal": normal},
+                "textureLayout": {"front": {"offset": dict(zip("xy", uv)), "mirror": {"x": False, "y": False},
+                                           "angle": 0}},
+                "unwrapMode": "custom", "visible": True, "doubleSided": False, "shadingMode": "standard",
+            },
+        })
+
+    def bounds(outline):
+        x, z = zip(*outline)
+        return min(x), min(z), max(x), max(z)
+
+    def prism(name, outline, bottom, top, top_uv, bottom_uv, wall_uv):
+        left, back, right, front = bounds(outline)
+        center_x, center_z = (left + right) / 2, (back + front) / 2
+        size = right - left, front - back
+        # The texture has binary alpha. Blended caps can draw the bottom over the lid in the crafting preview.
+        quad(name + "Bottom", (center_x, bottom, center_z), size, "-Y", bottom_uv, density=cap_density)
+        # All side panels share endpoints with both caps. The rim is printed on the lid.
+        for index, ((x0, z0), (x1, z1)) in enumerate(zip(outline, outline[1:] + outline[:1]), start=1):
+            dx, dz = x1 - x0, z1 - z0
+            quad(f"{name}Side{index}", ((x0 + x1) / 2, (bottom + top) / 2, (z0 + z1) / 2),
+                 (math.hypot(dx, dz), top - bottom), "-Z", wall_uv, yaw=-math.atan2(dz, dx))
+        quad(name + "Top", (center_x, top, center_z), size, "+Y", top_uv, density=cap_density)
+
+    # The octagonal case and triangular needle are closed profiles around a single pin.
+    prism("Case", case_outline, -5.5, 2.5, (0, 0), (0, 128), (128, 0))
+    nodes.append({
+        "id": str(len(nodes) + 2), "name": "Pivot",
+        "position": {"x": 0, "y": 3.3, "z": 0},
+        "orientation": {"x": 0, "y": math.sin(math.pi / 8), "z": 0, "w": math.cos(math.pi / 8)},
+        "shape": {
+            "type": "box", "offset": {"x": 0, "y": 0, "z": 0}, "stretch": {"x": 1, "y": 1, "z": 1},
+            "settings": {"isPiece": False, "size": {"x": 2, "y": 2, "z": 2}},
+            "textureLayout": {
+                face: {"offset": {"x": x, "y": 96}, "mirror": {"x": False, "y": False}, "angle": 0}
+                for face, x in {"top": 128, "bottom": 152, "front": 152, "back": 152, "right": 152, "left": 152}.items()
+            },
+            "unwrapMode": "custom", "visible": True, "doubleSided": False, "shadingMode": "standard",
+        },
+    })
+    body = nodes.copy()
+    prism("Pointer", needle_outline, 2.7, 3.9, (128, 16), (160, 16), (128, 80))
+    pointer = nodes[len(body):]
+    for node in pointer:
+        node["shape"]["shadingMode"] = "fullbright"
+
+    def needle_at(yaw):
+        return {
+            "id": str(len(nodes) + 2), "name": "Needle",
+            "position": {"x": 0, "y": 0, "z": 0},
+            "orientation": {"x": 0, "y": math.sin(yaw / 2), "z": 0, "w": math.cos(yaw / 2)},
+            "children": pointer,
+        }
+
+    def scale_held_pose(children):
+        # Match the previous in-hand size while the item scale enlarges the static preview.
+        factor = held_scale / preview_scale
+        for node in children:
+            for axis in "xyz":
+                node["position"][axis] *= factor
+            shape = node.get("shape")
+            if shape is not None:
+                for axis in "xyz":
+                    shape["offset"][axis] *= factor
+                    shape["stretch"][axis] *= factor
+            scale_held_pose(node.get("children", ()))
+
+    held = json.loads(assets.read("Common/Resources/Ingredients/Essence.blockymodel"))
+    grip = held["nodes"][0]["children"][0]
+    grip["position"] = {"x": 0, "y": 10, "z": 1}
+    grip["orientation"] = {"x": math.sin(math.pi / 20), "y": 0, "z": 0, "w": math.cos(math.pi / 20)}
+    # The crafting preview uses the base model before any bearing stat is applied.
+    grip["children"] = body + [needle_at(math.radians(55))]
+    jar.writestr(f"Common/{model_path}.blockymodel", json.dumps(held))
+    scale_held_pose(held["nodes"])
+    parked_path = f"{model_path}/Parked.blockymodel"
+    jar.writestr(f"Common/{parked_path}", json.dumps(held), compress_type=ZIP_DEFLATED)
+    variants = [parked_path]
+    for heading in range(FINDER_HEADINGS):
+        # In the native Item pose, +Z on the dial points away from the player and -X points right.
+        yaw = -math.tau * heading / FINDER_HEADINGS
+        grip["children"] = body + [needle_at(yaw)]
+        path = f"{model_path}/Bearing_{heading + 1:02}.blockymodel"
+        jar.writestr(f"Common/{path}", json.dumps(held), compress_type=ZIP_DEFLATED)
+        variants.append(path)
+
+    jar.writestr(f"Server/Entity/Stats/{FINDER_BEARING_STAT}.json", json.dumps({
+        "InitialValue": 0, "Min": 0, "Max": FINDER_HEADINGS,
+        "Shared": True, "HideFromTooltip": True, "IgnoreInvulnerability": True,
+    }))
+
+    def save_png(path, image):
+        data = BytesIO()
+        image.save(data, format="PNG")
+        jar.writestr(f"Common/{path}", data.getvalue())
+
+    def cap(outline, layers, underside=False):
+        left, back, right, front = bounds(outline)
+        width, height = (right - left) * cap_density, (front - back) * cap_density
+        tile = Image.new("RGBA", (width, height))
+        draw = ImageDraw.Draw(tile)
+        for scale, finish in layers:
+            points = [((width - 1) / 2 + ((x - left) * cap_density - width / 2) * scale,
+                       (height - 1) / 2 + ((z - back) * cap_density - height / 2) * scale) for x, z in outline]
+            if isinstance(finish, Image.Image):
+                mask = Image.new("L", tile.size)
+                ImageDraw.Draw(mask).polygon(points, fill=255)
+                tile.paste(finish.resize(tile.size, Image.Resampling.NEAREST), (0, 0), mask)
+            else:
+                draw.polygon(points, fill=finish)
+        return tile.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if underside else tile
+
+    def metal_grain(name):
+        with Image.open(BytesIO(assets.read(f"Common/BlockTextures/Metal_{name}_Smooth.png"))) as source:
+            return ImageOps.autocontrast(source.convert("L"), cutoff=2)
+
+    iron = metal_grain("Iron")
+    bronze = metal_grain("Bronze")
+    worn_iron = metal_grain("Goblin_Iron")
+    palettes = {
+        "Cursed": (
+            ("#302939", "#423849", "#625268"),
+            ("#7e7486", "#a29ca9", "#cdc6d2"),
+            ("#242230", "#332c3c", "#484051"),
+            "#d48dff",
+        ),
+        "Holy": (
+            ("#4f3428", "#704e36", "#936b48"),
+            ("#a88451", "#d3ae6c", "#f4d595"),
+            ("#282b34", "#383b42", "#4b4c50"),
+            "#ffd16e",
+        ),
+    }
+    for soil, (case_colors, rim_colors, dial_colors, needle) in palettes.items():
+        case_grain = worn_iron if soil == "Cursed" else bronze
+        case = ImageOps.colorize(case_grain, case_colors[0], case_colors[2], case_colors[1])
+        rim = ImageOps.colorize(iron, rim_colors[0], rim_colors[2], rim_colors[1])
+        dial = ImageOps.colorize(iron.transpose(Image.Transpose.ROTATE_90), dial_colors[0], dial_colors[2], dial_colors[1])
+        dark_rim = ImageEnhance.Brightness(rim).enhance(0.56)
+        texture = Image.new("RGBA", (256, 256), case_colors[1])
+        texture.paste(case.resize((17, 8), Image.Resampling.NEAREST), (128, 0))
+        texture.paste(dark_rim.resize((17, 1), Image.Resampling.NEAREST), (128, 0))
+        texture.paste(rim.resize((17, 1), Image.Resampling.NEAREST), (128, 1))
+        texture.paste(dial.resize((17, 1), Image.Resampling.NEAREST), (128, 6))
+        draw = ImageDraw.Draw(texture)
+        draw.rectangle((128, 80, 144, 83), fill=needle)
+        texture.paste(rim.resize((4, 4), Image.Resampling.NEAREST), (128, 96))
+        texture.paste(dark_rim.resize((4, 4), Image.Resampling.NEAREST), (152, 96))
+        texture.paste(cap(case_outline, [(1, dark_rim), (.91, rim), (.75, case), (.67, dial)]), (0, 0))
+        texture.paste(cap(case_outline, [(1, case)], underside=True), (0, 128))
+        texture.paste(cap(needle_outline, [(1, needle)]), (128, 16))
+        texture.paste(cap(needle_outline, [(1, needle)], underside=True), (160, 16))
+        texture_path = f"{model_path}_{soil}.png"
+        save_png(texture_path, texture)
+        item_path = items[soil]
+        item = json.loads((SOURCE / "resources" / item_path).read_text(encoding="utf-8"))
+        item["Scale"] = preview_scale
+        item["ItemAppearanceConditions"] = {FINDER_BEARING_STAT: [
+            {"Condition": [heading, heading], "Model": model, "Texture": texture_path}
+            for heading, model in enumerate(variants)
+        ]}
+        jar.writestr(item_path, json.dumps(item, indent=2))
 
 
 def write_edge_texture(jar, path, color):
@@ -336,7 +521,7 @@ def write_farming_bench(assets, jar):
     item = json.loads(assets.read(path))
     item["BlockType"]["Bench"]["Categories"].append({
         "Id": "CursedSoils_Contaminators",
-        "Icon": CONTAMINATOR_CATEGORY_ICON,
+        "Icon": SOIL_CATEGORY_ICON,
         "Name": "server.cursedsoils.bench.contaminators",
     })
     jar.writestr(path, json.dumps(item, indent=2))
@@ -379,6 +564,7 @@ def main():
 
     soil_items = {f"Server/Item/Items/CursedSoils/CursedSoils_{name}.json": name for name in SOILS}
     contaminator_items = {f"Server/Item/Items/CursedSoils/CursedSoils_Contaminator_{name}.json" for name in SOILS}
+    finder_items = {name: f"Server/Item/Items/CursedSoils/CursedSoils_Compass_{name}.json" for name in SOILS}
     OUTPUT.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUTPUT.parent) as temp:
         staging = Path(temp)
@@ -398,9 +584,10 @@ def main():
                             write_soil_item(file, jar, resource_path, name)
                         elif resource_path in contaminator_items:
                             write_contaminator_items(file, jar, resource_path)
-                        else:
+                        elif resource_path not in finder_items.values():
                             jar.write(file, resource_path)
             build_textures(assets, jar)
+            build_compass_assets(assets, jar, finder_items)
             write_edge_models(jar)
             write_farming_bench(assets, jar)
         jar_path.replace(OUTPUT)

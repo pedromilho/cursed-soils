@@ -42,9 +42,13 @@ final class ZoneOneSites implements Resource<ChunkStore> {
     }
 
     boolean recorded(Path worldDirectory, long chunkIndex) throws IOException {
-        load(worldDirectory.resolve(FILE_NAME));
         String suffix = ":" + chunkIndex;
-        return sites.stream().anyMatch(site -> site.endsWith(suffix));
+        return reservations(worldDirectory).stream().anyMatch(site -> site.endsWith(suffix));
+    }
+
+    Set<String> reservations(Path worldDirectory) throws IOException {
+        load(worldDirectory.resolve(FILE_NAME));
+        return Set.copyOf(sites);
     }
 
     private void load(Path file) throws IOException {

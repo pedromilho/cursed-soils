@@ -1,0 +1,18 @@
+Group {
+  LayoutMode: Bottom;
+  Padding: (Bottom: 116);
+
+  Group {
+    LayoutMode: Center;
+    Anchor: (Height: 30);
+
+    Group {
+      Anchor: (Width: 156, Height: 30);
+      Background: #131c25(0.88);
+
+      Label #SoilCompassStatus {
+        Style: (FontSize: 15, TextColor: #f3eddc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+  }
+}

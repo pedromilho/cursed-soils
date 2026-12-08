@@ -21,9 +21,13 @@ final class OriginalTerrain {
 
     static CompletableFuture<Map<Integer, Holder<ChunkStore>>> generate(IWorldGen generator, int seed,
                                                                         WorldChunk chunk, Area area) {
+        return generate(generator, seed, chunk.getX(), chunk.getZ(), area);
+    }
+
+    static CompletableFuture<Map<Integer, Holder<ChunkStore>>> generate(IWorldGen generator, int seed,
+                                                                        int x, int z, Area area) {
         int bottom = ChunkUtil.chunkCoordinate(area.minY());
         int top = ChunkUtil.chunkCoordinate(area.maxY());
-        int x = chunk.getX(), z = chunk.getZ();
         // Generate detached data using the active world's provider. These holders are never loaded into the world.
         if (generator instanceof IWorldGen.Cubic cubic) {
             var sections = new ArrayList<CompletableFuture<Holder<ChunkStore>>>(top - bottom + 1);
@@ -40,7 +44,7 @@ final class OriginalTerrain {
             });
         }
 
-        return generator.generate(seed, chunk.getIndex(), x, z, ignored -> true,
+        return generator.generate(seed, ChunkUtil.indexChunk(x, z), x, z, ignored -> true,
                 ignored -> IWorldGen.SectionPriority.LOWEST_PRIORITY).thenApply(generated -> {
             var column = generated.toHolder().getComponent(ChunkColumn.getComponentType());
             var sections = column.getSectionHolders();

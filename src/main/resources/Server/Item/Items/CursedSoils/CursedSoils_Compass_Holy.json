@@ -1,0 +1,24 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.CursedSoils_Compass_Holy.name",
+    "Description": "server.items.CursedSoils_Compass_Holy.description"
+  },
+  "Quality": "Uncommon",
+  "Icon": "Icons/ItemsGenerated/CursedSoils/SoilFinder_Holy.png",
+  "Model": "Items/CursedSoils/SoilFinder.blockymodel",
+  "Texture": "Items/CursedSoils/SoilFinder_Holy.png",
+  "Light": { "Color": "#984", "Radius": 1 },
+  "PlayerAnimationsId": "Item",
+  "ItemSoundSetId": "ISS_Items_Gems",
+  "Categories": ["Tool"],
+  "MaxStack": 1,
+  "Recipe": {
+    "Input": [
+      { "ItemId": "Ingredient_Bar_Copper", "Quantity": 2 },
+      { "ItemId": "Ingredient_Life_Essence", "Quantity": 1 }
+    ],
+    "BenchRequirement": [
+      { "Type": "Crafting", "Id": "Farmingbench", "Categories": ["CursedSoils_Contaminators"], "RequiredTierLevel": 1 }
+    ]
+  }
+}
