@@ -106,16 +106,19 @@ final class SurfacePatchSystem extends RefSystem<ChunkStore> {
     private final ComponentType<ChunkStore, CheckedChunk> checkedChunks;
     private final ResourceType<ChunkStore, RetrofitQueue> retrofits;
     private final ResourceType<ChunkStore, NaturalSoilSites> naturalSites;
+    private final OriginalTerrain terrain;
     private final HytaleLogger logger;
 
     SurfacePatchSystem(ResourceType<ChunkStore, ZoneOneSites> zoneOneSites,
                        ComponentType<ChunkStore, CheckedChunk> checkedChunks,
                        ResourceType<ChunkStore, RetrofitQueue> retrofits,
-                       ResourceType<ChunkStore, NaturalSoilSites> naturalSites, HytaleLogger logger) {
+                       ResourceType<ChunkStore, NaturalSoilSites> naturalSites, OriginalTerrain terrain,
+                       HytaleLogger logger) {
         this.zoneOneSites = zoneOneSites;
         this.checkedChunks = checkedChunks;
         this.retrofits = retrofits;
         this.naturalSites = naturalSites;
+        this.terrain = terrain;
         this.logger = logger;
     }
 
@@ -204,7 +207,8 @@ final class SurfacePatchSystem extends RefSystem<ChunkStore> {
                     continue;
                 }
                 OriginalTerrain.Area area = comparisonArea(patch.blocks(), generator instanceof IWorldGen.Cubic);
-                var original = OriginalTerrain.generate(generator, (int) world.getWorldConfig().getSeed(), chunk, area);
+                var original = terrain.generate(generator, (int) world.getWorldConfig().getSeed(),
+                        chunk.getX(), chunk.getZ(), area, ref);
                 queue.comparing = true;
                 original.whenComplete((sections, failure) -> {
                     if (world.isAlive()) {

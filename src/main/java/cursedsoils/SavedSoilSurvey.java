@@ -2,6 +2,7 @@ package cursedsoils;
 
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Holder;
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.util.ChunkUtil;
@@ -33,12 +34,15 @@ import org.joml.Vector3i;
 final class SavedSoilSurvey {
     private final ResourceType<ChunkStore, ZoneOneSites> zoneOneSites;
     private final ComponentType<ChunkStore, SurfacePatchSystem.CheckedChunk> checkedChunks;
+    private final OriginalTerrain terrain;
     private final HytaleLogger logger;
 
     SavedSoilSurvey(ResourceType<ChunkStore, ZoneOneSites> zoneOneSites,
-                    ComponentType<ChunkStore, SurfacePatchSystem.CheckedChunk> checkedChunks, HytaleLogger logger) {
+                    ComponentType<ChunkStore, SurfacePatchSystem.CheckedChunk> checkedChunks, OriginalTerrain terrain,
+                    HytaleLogger logger) {
         this.zoneOneSites = zoneOneSites;
         this.checkedChunks = checkedChunks;
+        this.terrain = terrain;
         this.logger = logger;
     }
 
@@ -103,8 +107,11 @@ final class SavedSoilSurvey {
             return;
         }
         long index = columns.next();
+        var loadedColumn = chunks.getChunkReference(index);
+        // A detached survey leaves the column unloaded. The context then reports its components as absent.
+        var column = loadedColumn == null ? new Ref<>(chunks.getStore()) : loadedColumn;
         CompletableFuture.completedFuture(index).thenComposeAsync(ignored ->
-                recover(loader, generator, seed, index, reservations.get(index)))
+                recover(loader, generator, seed, index, reservations.get(index), column))
                 .whenComplete((footprint, failure) -> world.execute(() -> {
                     if (footprint != null) {
                         sites.recover(chunks, index, footprint.soil().blockId, footprint.blocks());
@@ -114,7 +121,8 @@ final class SavedSoilSurvey {
                 }));
     }
 
-    private CompletableFuture<Footprint> recover(IChunkLoader loader, IWorldGen generator, long seed, long index, Soil reserved) {
+    private CompletableFuture<Footprint> recover(IChunkLoader loader, IWorldGen generator, long seed, long index,
+                                                 Soil reserved, Ref<ChunkStore> column) {
         int x = ChunkUtil.xOfChunkIndex(index), z = ChunkUtil.zOfChunkIndex(index);
         var candidate = candidate(seed, index);
         Soil expected = reserved == null ? candidate.soil() : reserved;
@@ -127,7 +135,7 @@ final class SavedSoilSurvey {
             if (!cubic && !containsSoil(savedSections, expected)) {
                 return CompletableFuture.completedFuture(null);
             }
-            return rebuild(generator, (int) seed, x, z, candidate, reserved).thenCompose(footprint -> {
+            return rebuild(generator, (int) seed, x, z, candidate, reserved, column).thenCompose(footprint -> {
                 if (footprint == null) {
                     return CompletableFuture.completedFuture(null);
                 }
@@ -140,8 +148,9 @@ final class SavedSoilSurvey {
         });
     }
 
-    private static CompletableFuture<Footprint> rebuild(IWorldGen generator, int seed, int x, int z,
-                                                        SurfacePatchSystem.Candidate candidate, Soil reserved) {
+    private CompletableFuture<Footprint> rebuild(IWorldGen generator, int seed, int x, int z,
+                                                 SurfacePatchSystem.Candidate candidate, Soil reserved,
+                                                 Ref<ChunkStore> column) {
         int minY = 0, maxY = ChunkUtil.HEIGHT_MINUS_1;
         var heights = new HeightmapColumn(new LegacyHeightmap());
         if (generator instanceof IWorldGen.Cubic cubic) {
@@ -159,7 +168,7 @@ final class SavedSoilSurvey {
         }
         var area = new OriginalTerrain.Area(ChunkUtil.minBlock(x), minY, ChunkUtil.minBlock(z),
                 ChunkUtil.maxBlock(x), maxY, ChunkUtil.maxBlock(z));
-        return OriginalTerrain.generate(generator, seed, x, z, area).thenApply(sections -> {
+        return terrain.generate(generator, seed, x, z, area, column).thenApply(sections -> {
             for (int y = ChunkUtil.chunkCoordinate(area.minY()); y <= ChunkUtil.chunkCoordinate(area.maxY()); y++) {
                 BlockSection blocks = blocksOf(sections.get(y));
                 if (blocks != null) {

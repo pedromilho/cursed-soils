@@ -28,11 +28,12 @@ public final class CursedSoilsPlugin extends JavaPlugin {
         var zoneOneSites = getChunkStoreRegistry().registerResource(ZoneOneSites.class, ZoneOneSites::new);
         var checkedChunks = getChunkStoreRegistry().registerComponent(
                 SurfacePatchSystem.CheckedChunk.class, "CursedSoilsSurfaceChecked", SurfacePatchSystem.CheckedChunk.CODEC);
+        var terrain = new OriginalTerrain(getWorkScope());
         getEntityStoreRegistry().registerSystem(new SoilCompass(naturalSites,
-                new SavedSoilSurvey(zoneOneSites, checkedChunks, getLogger())));
+                new SavedSoilSurvey(zoneOneSites, checkedChunks, terrain, getLogger())));
         var retrofits = getChunkStoreRegistry().registerResource(
                 SurfacePatchSystem.RetrofitQueue.class, SurfacePatchSystem.RetrofitQueue::new);
         getChunkStoreRegistry().registerSystem(new SurfacePatchSystem(
-                zoneOneSites, checkedChunks, retrofits, naturalSites, getLogger()));
+                zoneOneSites, checkedChunks, retrofits, naturalSites, terrain, getLogger()));
     }
 }

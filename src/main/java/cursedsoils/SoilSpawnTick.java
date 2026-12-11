@@ -22,7 +22,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.spawning.SpawnTestResult;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -165,11 +165,14 @@ final class SoilSpawnTick extends TickProcedure {
             if (!ref.isValid()) {
                 continue;
             }
-            NPCEntity npc = entities.getComponent(ref, NPCEntity.getComponentType());
-            if (npc == null || npc.getRoleName() == null) {
+            NPCComponent npc = entities.getComponent(ref, NPCComponent.getComponentType());
+            if (npc == null) {
                 continue;
             }
             String role = npc.getRoleName();
+            if (role == null) {
+                continue;
+            }
             boolean inRoster = soil.roles.contains(role);
             // The original bear and wolf count toward the caps for their Holy Soil variants.
             String limitedRole = switch (role) {

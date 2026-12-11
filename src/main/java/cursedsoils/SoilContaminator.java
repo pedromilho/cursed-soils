@@ -34,6 +34,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponen
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.universe.world.worldgen.IWorldGen;
@@ -111,13 +112,17 @@ final class SoilContaminator {
 
         @Override
         protected void interactWithBlock(World world, CommandBuffer<EntityStore> commands, InteractionType type,
-                                         InteractionContext context, ItemStack held, Vector3i target,
+                                         InteractionContext context, ItemStack held, ChunkGrid grid, Vector3i target,
                                          CooldownHandler cooldowns) {
+            if (grid != world.getChunkStore() || type != InteractionType.Use) {
+                context.getState().state = InteractionState.Failed;
+                return;
+            }
             Ref<EntityStore> actor = context.getEntity();
             Player player = commands.getComponent(actor, Player.getComponentType());
             PlayerRef playerRef = commands.getComponent(actor, PlayerRef.getComponentType());
             Device device = deviceAt(world.getChunkStore(), target);
-            if (player == null || playerRef == null || type != InteractionType.Use || device == null) {
+            if (player == null || playerRef == null || device == null) {
                 context.getState().state = InteractionState.Failed;
                 return;
             }
@@ -138,7 +143,7 @@ final class SoilContaminator {
 
         @Override
         protected void simulateInteractWithBlock(InteractionType type, InteractionContext context, ItemStack held,
-                                                 World world, Vector3i target) {}
+                                                 World world, ChunkGrid grid, Vector3i target) {}
     }
 
     static Device deviceAt(ChunkStore chunks, Vector3i target) {
