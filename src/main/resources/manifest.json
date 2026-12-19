@@ -1,7 +1,7 @@
 {
   "Group": "CursedSoils",
   "Name": "CursedSoils",
-  "Version": "1.1.3",
+  "Version": "1.1.4",
   "Description": "Two recolored soils that attract hostile or peaceful Hytale NPCs.",
   "Main": "cursedsoils.CursedSoilsPlugin",
   "ServerVersion": "=0.8.3",

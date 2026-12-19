@@ -506,8 +506,12 @@ final class ContaminatorPage extends InteractiveCustomUIPage<JsonObject> {
             var slots = new ItemGridSlot[snapshot.length];
             for (int i = 0; i < snapshot.length; i++) {
                 var item = snapshot[i];
-                slots[i] = new ItemGridSlot(item == null ? null : item.withMetadata((org.bson.BsonDocument) null));
-                slots[i].setActivatable(true);
+                var slot = new ItemGridSlot();
+                if (!ItemStack.isEmpty(item)) {
+                    ItemPreview.set(slot, item, item.getQuantity());
+                }
+                slot.setActivatable(true);
+                slots[i] = slot;
             }
             commands.set(grid.selector() + ".Slots", slots);
             shown.put(grid, snapshot);
